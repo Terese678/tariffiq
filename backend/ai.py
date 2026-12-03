@@ -10,7 +10,8 @@ MODEL = "anthropic/claude-sonnet-4-5"
 def ask(prompt):
   res = requests.post(URL, timeout=60,
     headers={"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"},
-    json={"model": MODEL, "max_tokens": 500, "messages": [{"role": "user", "content": prompt}]})
+    json={"model": MODEL, "max_tokens": 500, "temperature": 0,  # 0 = most likely answer, so picks stay steady
+          "messages": [{"role": "user", "content": prompt}]})
   res.raise_for_status()  # if the call failed, stop here instead of carrying on
   return res.json()["choices"][0]["message"]["content"].strip()
 
@@ -30,6 +31,6 @@ def explain(product, country, desc, rate, duty_amount, landed):
     f"A small business is planning to import {product} from {country}, classified as: {desc}. "
     f"Base duty rate {rate}%, duty ${duty_amount}, landed cost ${landed}. "
     "This is an estimate before buying, not money already paid. "
-    "Do not guess which extra tariffs apply."
+    "Do not guess which extra tariffs apply. "
     "Write one short plain-English paragraph of advice. Use only these numbers, "
     "and say extra country-specific tariffs may apply.")
