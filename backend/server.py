@@ -1,13 +1,14 @@
 # server.py: the API the React app calls.
 # AI narrows the choices, the database gives the rate, plain code does the math.
-import os, sqlite3
-from fastapi import FastAPI, HTTPException
+import os, sqlite3, datetime
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from ai import guess_headings, pick_code, explain
 from codes import normalize_code
 from duty import duty
 from rates import parse_rate
+
 
 DB = "backend/tariffs.db"
 # websites allowed to call this server, separated by commas
@@ -23,8 +24,25 @@ class Shipment(BaseModel):  # the four fields the form sends
   quantity: float = Field(gt=0)
   unitPrice: float = Field(gt=0)
 
+# daily safety limits, so nobody can drain the shared Backboard credit
+DAILY_TOTAL = 100        # analyses per day across everyone (about $0.28 at most)
+DAILY_PER_VISITOR = 10   # analyses per day for one visitor
+usage = {"day": "", "total": 0, "by_ip": {}}  # lives in memory, resets on restart
+
+def check_limit(request: Request):
+  today = datetime.date.today().isoformat()
+  if usage["day"] != today:  # new day, start the counts again
+    usage.update(day=today, total=0, by_ip={})
+  # on Render the real visitor address arrives in this header
+  ip = (request.headers.get("x-forwarded-for") or request.client.host).split(",")[0].strip()
+  if usage["total"] >= DAILY_TOTAL or usage["by_ip"].get(ip, 0) >= DAILY_PER_VISITOR:
+    raise HTTPException(429, "Daily limit reached. Please try again tomorrow.")
+  usage["total"] += 1
+  usage["by_ip"][ip] = usage["by_ip"].get(ip, 0) + 1
+
 @app.post("/analyze")
-def analyze(s: Shipment):
+def analyze(s: Shipment, request: Request):
+  check_limit(request)  # refuse before spending any AI credit
   # step 1: get the real tariff lines under the headings the AI guessed
   heads = guess_headings(s.product)
   con = sqlite3.connect(DB)

@@ -1,7 +1,11 @@
 import os, sqlite3, tempfile
+from types import SimpleNamespace
 import server
 from fastapi import HTTPException
 from server import Shipment, analyze
+
+# a stand-in for the web request, with just what the limiter reads
+fake_request = SimpleNamespace(headers={}, client=SimpleNamespace(host="test"))
 
 # a small test database with the mug line I know: 10%
 server.DB = os.path.join(tempfile.mkdtemp(), "test.db")
@@ -17,14 +21,14 @@ order = Shipment(product="mugs", originCountry="China", quantity=500, unitPrice=
 
 # the AI picks the real line, the numbers must come from my own code
 server.pick_code = lambda product, rows: "69120044"
-result = analyze(order)
+result = analyze(order, fake_request)
 assert result["dutyAmount"] == 175.0
 assert result["landedCost"] == 1925.0
 
 # the AI picks a code that isn't in the list, the server must refuse
 server.pick_code = lambda product, rows: "99999999"
 try:
-  analyze(order)
+  analyze(order, fake_request)
   assert False, "should have refused"
 except HTTPException as e:
   assert e.status_code == 422
