@@ -51,7 +51,7 @@ export default function App() {
       return data
     } catch (err) {
       // Show a friendly error don't expose raw error to user
-      setError('Something went wrong analyzing your tariff. Please try again.')
+      setError(err.friendly ? err.message : 'Something went wrong analyzing your tariff. Please try again.')
       console.error('TariffIQ error:', err)
       throw err
     } finally {

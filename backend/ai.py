@@ -47,7 +47,6 @@ def explain(product, country, desc, rate, duty_amount, landed):
     f"A small business is planning to import {product} from {country}, classified as: {desc}. "
     f"Base duty rate {rate}%, duty ${duty_amount:,.2f}, landed cost ${landed:,.2f}. "
     "This is an estimate before buying, not money already paid. "
-    "Do not guess which extra tariffs apply. "
-    "Do not explain how duty is calculated. "
+    "Do not explain how duty is calculated and do not guess which extra tariffs apply. "
     "Write one short plain-English paragraph of advice. Use only these numbers, "
     "and say extra country-specific tariffs may apply.")

@@ -33,4 +33,31 @@ try:
 except HTTPException as e:
   assert e.status_code == 422
 
+# the AI service is down: the visitor gets a clear 503 message
+def broken(product):
+  raise RuntimeError("AI down")
+server.guess_headings = broken
+try:
+  analyze(order, fake_request)
+  assert False, "should have said unavailable"
+except HTTPException as e:
+  assert e.status_code == 503
+
+# the limit: after 2 uses by one visitor, the third is refused with a 429
+server.guess_headings = lambda product: ["6912"]
+server.pick_code = lambda product, rows: "69120044"
+server.DAILY_PER_VISITOR = 2
+server.usage.update(day="", total=0, by_ip={})
+analyze(order, fake_request)
+analyze(order, fake_request)
+try:
+  analyze(order, fake_request)
+  assert False, "should have hit the limit"
+except HTTPException as e:
+  assert e.status_code == 429
+
+# behind the proxy, a different visitor has their own count
+other = SimpleNamespace(headers={"x-forwarded-for": "9.9.9.9, 10.0.0.1"}, client=fake_request.client)
+analyze(order, other)
+
 print("all server tests passed")
