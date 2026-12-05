@@ -1,6 +1,6 @@
 // tariff.js
 // Sends the shipment to our own backend and returns the result.
-// The AI key now lives on the server, not in the browser.
+// The AI key lives on the server, not in the browser.
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -11,8 +11,13 @@ export async function analyzeTariff(shipment) {
     body: JSON.stringify(shipment)
   })
 
-  // stop here if the server said no (unknown product, no rate found)
-  if (!response.ok) throw new Error(`Server error ${response.status}`)
+  // if the server said no, pass its message on (limit reached, AI down, no rate found)
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    const error = new Error(body.detail || `Server error ${response.status}`)
+    error.friendly = typeof body.detail === 'string'  // only show messages we wrote ourselves
+    throw error
+  }
 
   return response.json()
 }
