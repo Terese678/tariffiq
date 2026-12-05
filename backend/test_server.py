@@ -20,13 +20,13 @@ server.explain = lambda *args: "fake advice"
 order = Shipment(product="mugs", originCountry="China", quantity=500, unitPrice=3.5)
 
 # the AI picks the real line, the numbers must come from my own code
-server.pick_code = lambda product, rows: "69120044"
+server.pick_code = lambda *args: "69120044"
 result = analyze(order, fake_request)
 assert result["dutyAmount"] == 175.0
 assert result["landedCost"] == 1925.0
 
 # the AI picks a code that isn't in the list, the server must refuse
-server.pick_code = lambda product, rows: "99999999"
+server.pick_code = lambda *args: "99999999"
 try:
   analyze(order, fake_request)
   assert False, "should have refused"
@@ -45,7 +45,7 @@ except HTTPException as e:
 
 # the limit: after 2 uses by one visitor, the third is refused with a 429
 server.guess_headings = lambda product: ["6912"]
-server.pick_code = lambda product, rows: "69120044"
+server.pick_code = lambda *args: "69120044"
 server.DAILY_PER_VISITOR = 2
 server.usage.update(day="", total=0, by_ip={})
 analyze(order, fake_request)
@@ -62,11 +62,21 @@ analyze(order, other)
 
 # the AI says NONE: the server must refuse cleanly, not crash
 server.usage.update(day="", total=0, by_ip={})
-server.pick_code = lambda product, rows: "NONE"
+server.pick_code = lambda *args: "NONE"
 try:
   analyze(order, fake_request)
   assert False, "should have refused"
 except HTTPException as e:
   assert e.status_code == 422
+
+# the unit price reaches the AI's choice, so value-based lines can be told apart
+seen = {}
+def spy(product, rows, price):
+  seen["price"] = price
+  return "69120044"
+server.pick_code = spy
+server.usage.update(day="", total=0, by_ip={})
+analyze(order, fake_request)
+assert seen["price"] == 3.5
 
 print("all server tests passed")
