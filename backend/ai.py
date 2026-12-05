@@ -38,7 +38,7 @@ def guess_headings(product):
 
 # job 2: the AI picks one line from real codes in my database, or says NONE if nothing fits
 def pick_code(product, rows):
-  lines = "\n".join(f"{code} | {desc[:120]} | {rate}" for code, desc, rate in rows)
+  lines = "\n".join(f"{code} | {desc[:200]} | {rate}" for code, desc, rate in rows)
   return ask(f"Which line best fits: {product}?\n{lines}\n"
              "Only choose a line if the product really belongs there; if none fits, reply NONE. "
              "Reply with the code only.")

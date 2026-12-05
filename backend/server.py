@@ -73,7 +73,7 @@ def analyze(s: Shipment, request: Request):
     "tariffRate": f"{rate}%",
     "dutyAmount": duty_amount,
     "landedCost": landed,
-    "marginImpact": f"Matched line {code}: {match[1][:80]}. Base duty adds ${duty_amount:,.2f} to a ${s.quantity * s.unitPrice:,.2f} shipment. Extra tariffs on {s.originCountry} are not included.",
+    "marginImpact": f"Matched line {code}: {match[1][:200]}. Base duty adds ${duty_amount:,.2f} to a ${s.quantity * s.unitPrice:,.2f} shipment. Extra tariffs on {s.originCountry} are not included.",
     "alternatives": [],  # needs country-by-country data, not built yet
     "advice": safe(explain, s.product, s.originCountry, match[1][:150], rate, duty_amount, landed),
   }

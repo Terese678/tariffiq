@@ -9,21 +9,32 @@ DB = "backend/tariffs.db"
 def save(rows, con):
   con.execute("CREATE TABLE IF NOT EXISTS rates (code TEXT PRIMARY KEY, description TEXT, rate TEXT, hash TEXT)")
   before = con.total_changes
+  path = []  # the text of the lines above the current one, one per indent level
 
   for r in rows:
+    desc = (r.get("description") or "").strip()
+    try:
+      level = int(r.get("indent") or 0)
+    except ValueError:
+      level = 0
+    path = path[:level]  # step back up to this line's level
+    context = [p for p in path[-2:] if p]  # the two lines directly above it
+    path.append(desc)  # headings and no-rate lines count too, they are parents
+
     code = normalize_code(r.get("htsno") or "")
     rate = r.get("general") or ""
     if not code or not rate:
-      continue  # headings have no rate, skip them
+      continue  # headings have no rate, skip saving them
     code = code[:8]  # lookups use 8 digits
-    desc = r.get("description") or ""
-    fingerprint = hashlib.sha256(f"{desc}|{rate}".encode()).hexdigest()
+    # "Other" alone means nothing, so add what it sits under: "Other (Handbags; Trunks...)"
+    full = f"{desc} ({'; '.join(reversed(context))})" if context else desc
+    fingerprint = hashlib.sha256(f"{full}|{rate}".encode()).hexdigest()
     # new row: insert. old row: update only if the fingerprint changed
     con.execute(
       "INSERT INTO rates VALUES (?, ?, ?, ?) ON CONFLICT(code) DO UPDATE SET "
       "description = excluded.description, rate = excluded.rate, hash = excluded.hash "
       "WHERE rates.hash != excluded.hash",
-      (code, desc, rate, fingerprint))
+      (code, full, rate, fingerprint))
 
   con.commit()
   return con.total_changes - before
