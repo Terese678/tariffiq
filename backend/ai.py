@@ -37,9 +37,10 @@ def guess_headings(product):
   return re.findall(r"\d{4}", reply)[:2]  # keep only 4-digit numbers, two at most
 
 # job 2: the AI picks one line from real codes in my database, or says NONE if nothing fits
-def pick_code(product, rows):
+def pick_code(product, rows, unit_price):
   lines = "\n".join(f"{code} | {desc[:200]} | {rate}" for code, desc, rate in rows)
-  return ask(f"Which line best fits: {product}?\n{lines}\n"
+  return ask(f"Which line best fits: {product}, priced at ${unit_price:,.2f} each?\n{lines}\n"
+             "Some lines depend on the value of each item, so use the price to choose. "
              "Only choose a line if the product really belongs there; if none fits, reply NONE. "
              "Reply with the code only.")
              

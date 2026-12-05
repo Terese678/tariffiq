@@ -61,7 +61,7 @@ def analyze(s: Shipment, request: Request):
     raise HTTPException(422, "No matching tariff lines loaded for this product")
 
   # step 2: the AI picks one line, and it must be a real one from the list
-  code = normalize_code(safe(pick_code, s.product, rows))
+  code = normalize_code(safe(pick_code, s.product, rows, s.unitPrice))
   match = next((r for r in rows if r[0] == code), None)
   rate = parse_rate(match[2]) if match else None
   if rate is None:
@@ -73,7 +73,7 @@ def analyze(s: Shipment, request: Request):
     "tariffRate": f"{rate}%",
     "dutyAmount": duty_amount,
     "landedCost": landed,
-    "marginImpact": f"Matched line {code}: {match[1][:200]}. Base duty adds ${duty_amount:,.2f} to a ${s.quantity * s.unitPrice:,.2f} shipment. Extra tariffs on {s.originCountry} are not included.",
+    "marginImpact": f"Matched line {code}: {match[1][:300]}. Base duty adds ${duty_amount:,.2f} to a ${s.quantity * s.unitPrice:,.2f} shipment. Extra tariffs on {s.originCountry} are not included.",
     "alternatives": [],  # needs country-by-country data, not built yet
     "advice": safe(explain, s.product, s.originCountry, match[1][:150], rate, duty_amount, landed),
   }
