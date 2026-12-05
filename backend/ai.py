@@ -36,11 +36,13 @@ def guess_headings(product):
   reply = ask(f"Up to two 4-digit US HTS headings for: {product}. Reply with digits only, comma separated.")
   return re.findall(r"\d{4}", reply)[:2]  # keep only 4-digit numbers, two at most
 
-# job 2: the AI picks one line from real codes in my database
+# job 2: the AI picks one line from real codes in my database, or says NONE if nothing fits
 def pick_code(product, rows):
   lines = "\n".join(f"{code} | {desc[:120]} | {rate}" for code, desc, rate in rows)
-  return ask(f"Which line best fits: {product}?\n{lines}\nReply with the code only.")
-
+  return ask(f"Which line best fits: {product}?\n{lines}\n"
+             "Only choose a line if the product really belongs there; if none fits, reply NONE. "
+             "Reply with the code only.")
+             
 # job 3: the AI explains numbers my own code already worked out
 def explain(product, country, desc, rate, duty_amount, landed):
   return ask(

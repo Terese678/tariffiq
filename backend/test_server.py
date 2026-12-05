@@ -60,4 +60,13 @@ except HTTPException as e:
 other = SimpleNamespace(headers={"x-forwarded-for": "9.9.9.9, 10.0.0.1"}, client=fake_request.client)
 analyze(order, other)
 
+# the AI says NONE: the server must refuse cleanly, not crash
+server.usage.update(day="", total=0, by_ip={})
+server.pick_code = lambda product, rows: "NONE"
+try:
+  analyze(order, fake_request)
+  assert False, "should have refused"
+except HTTPException as e:
+  assert e.status_code == 422
+
 print("all server tests passed")
